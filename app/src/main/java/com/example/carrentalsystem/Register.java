@@ -5,6 +5,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Patterns;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
@@ -13,6 +14,8 @@ import android.widget.Toast;
 
 import com.example.carrentalsystem.Models.Users;
 import com.google.android.gms.tasks.OnCompleteListener;
+import com.google.android.gms.tasks.OnFailureListener;
+import com.google.android.gms.tasks.OnSuccessListener;
 import com.google.android.gms.tasks.Task;
 import com.google.firebase.auth.AuthResult;
 import com.google.firebase.auth.FirebaseAuth;
@@ -22,168 +25,186 @@ import com.google.firebase.database.FirebaseDatabase;
 
 public class Register extends AppCompatActivity {
 
-    EditText editText1;
-    EditText editText2;
-    EditText editText3;
-    EditText editText4;
-    EditText editText5;
-
-    Button reg;
-    TextView textView;
-    FirebaseDatabase rootNode;
-    DatabaseReference reference;
-    FirebaseAuth firebaseAuth;
+    private EditText nameInput;
+    private EditText emailInput;
+    private EditText ageInput;
+    private EditText phoneInput;
+    private EditText passwordInput;
+    private Button registerButton;
+    private DatabaseReference usersRef;
+    private FirebaseAuth firebaseAuth;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_register);
+        UiHelper.bindBackButton(this);
 
-        editText1=(EditText)findViewById(R.id.Uname);
-        editText2=(EditText)findViewById(R.id.Remail);
-        editText3=(EditText)findViewById(R.id.Age);
-        editText4=(EditText)findViewById(R.id.contct);
-        editText5=(EditText)findViewById(R.id.password);
+        nameInput = findViewById(R.id.Uname);
+        emailInput = findViewById(R.id.Remail);
+        ageInput = findViewById(R.id.Age);
+        phoneInput = findViewById(R.id.contct);
+        passwordInput = findViewById(R.id.password);
+        registerButton = findViewById(R.id.register);
+        TextView goToLogin = findViewById(R.id.gotologin);
 
-        reg=(Button)findViewById(R.id.register);
-        textView=(TextView)findViewById(R.id.gotologin);
-
-        textView.setOnClickListener(new View.OnClickListener() {
+        goToLogin.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Intent intent = new Intent(Register.this, Login.class);
-                startActivity(intent);
+                startActivity(new Intent(Register.this, Login.class));
+                finish();
             }
         });
 
-        firebaseAuth=FirebaseAuth.getInstance();
+        firebaseAuth = FirebaseAuth.getInstance();
+        usersRef = FirebaseDatabase.getInstance().getReference("User");
 
-        reg.setOnClickListener(new View.OnClickListener() {
+        registerButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                reference = FirebaseDatabase.getInstance().getReference("User");
-//                reference = rootNode.getReference("Users");
+                final String name = nameInput.getText().toString().trim();
+                final String email = emailInput.getText().toString().trim();
+                final String age = ageInput.getText().toString().trim();
+                final String phone = phoneInput.getText().toString().trim();
+                final String password = passwordInput.getText().toString();
 
-                final String namee = editText1.getText().toString();
-                final String emaill = editText2.getText().toString();
-                final String age = editText3.getText().toString();
-                final String phonee = editText4.getText().toString();
-                final String pass = editText5.getText().toString();
+                boolean validName = validateUserName();
+                boolean validEmail = validateEmail();
+                boolean validAge = validateAge();
+                boolean validPhone = validatePhone();
+                boolean validPass = validatePassword();
 
-
-                if (!validateUserName() | !validateEmail() | !validateAge() | !validatePhone() | !validatePassword()) {
-                    Toast.makeText(Register.this, "Sign up failed", Toast.LENGTH_SHORT).show();
+                if (!validName || !validEmail || !validAge || !validPhone || !validPass) {
+                    Toast.makeText(Register.this, "Please fix the highlighted fields", Toast.LENGTH_SHORT).show();
+                    return;
                 }
-                else{
 
-                    firebaseAuth.createUserWithEmailAndPassword(emaill, pass)
-                            .addOnCompleteListener(Register.this, new OnCompleteListener<AuthResult>() {
-                                @Override
-                                public void onComplete(@NonNull Task<AuthResult> task) {
-                                    if (task.isSuccessful()) {
-                                        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-                                        String userid = user.getUid();
-
-                                        Users members = new Users(userid,namee,emaill,age,phonee,pass);
-                                        reference.child(userid).setValue(members);
-
-                                        System.out.println(members);
-                                        Toast.makeText(Register.this, "Sign up successfully", Toast.LENGTH_SHORT).show();
-                                        Intent intent = new Intent(Register.this, CustomerHome.class);
-                                        startActivity(intent);
-                                    } else {
-                                        Toast.makeText(Register.this, "Sign up failed", Toast.LENGTH_SHORT).show();
-
+                registerButton.setEnabled(false);
+                firebaseAuth.createUserWithEmailAndPassword(email, password)
+                        .addOnCompleteListener(Register.this, new OnCompleteListener<AuthResult>() {
+                            @Override
+                            public void onComplete(@NonNull Task<AuthResult> task) {
+                                if (task.isSuccessful()) {
+                                    FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
+                                    if (currentUser == null) {
+                                        registerButton.setEnabled(true);
+                                        Toast.makeText(Register.this, "Sign up failed: user unavailable", Toast.LENGTH_LONG).show();
+                                        return;
                                     }
-
+                                    String userId = currentUser.getUid();
+                                    Users userProfile = new Users(userId, name, email, age, phone, "");
+                                    usersRef.child(userId).setValue(userProfile)
+                                            .addOnSuccessListener(new OnSuccessListener<Void>() {
+                                                @Override
+                                                public void onSuccess(Void unused) {
+                                                    registerButton.setEnabled(true);
+                                                    Toast.makeText(Register.this, "Signed up successfully", Toast.LENGTH_SHORT).show();
+                                                    startActivity(new Intent(Register.this, CustomerHome.class));
+                                                    finish();
+                                                }
+                                            })
+                                            .addOnFailureListener(new OnFailureListener() {
+                                                @Override
+                                                public void onFailure(@NonNull Exception e) {
+                                                    registerButton.setEnabled(true);
+                                                    Toast.makeText(Register.this, "Account created, but profile save failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                                                    startActivity(new Intent(Register.this, CustomerHome.class));
+                                                    finish();
+                                                }
+                                            });
+                                } else {
+                                    registerButton.setEnabled(true);
+                                    String msg = task.getException() != null && task.getException().getMessage() != null
+                                            ? task.getException().getMessage()
+                                            : "Sign up failed";
+                                    Toast.makeText(Register.this, "Sign up failed: " + msg, Toast.LENGTH_LONG).show();
                                 }
-                            });
-
-                }
+                            }
+                        });
             }
         });
     }
 
     public boolean validateUserName() {
-        String value = editText1.getText().toString();
-        String noWhiteSpace = "\\A\\w{4,20}\\z";
+        String value = nameInput.getText().toString().trim();
 
         if (value.isEmpty()) {
-            editText1.setError("Field cannot be empty");
+            nameInput.setError("Field cannot be empty");
             return false;
-        } else if (value.length() >= 15) {
-            editText1.setError("Username too long. limit to 15 characters");
+        } else if (value.length() < 3) {
+            nameInput.setError("Name must be at least 3 characters");
             return false;
-        } else if (!value.matches(noWhiteSpace)) {
-            editText1.setError("White Spaces are not allowed");
+        } else if (value.length() > 30) {
+            nameInput.setError("Name too long (max 30 characters)");
             return false;
         } else {
-            editText1.setError(null);
+            nameInput.setError(null);
             return true;
         }
     }
 
     public boolean validateEmail() {
-        String value = editText2.getText().toString();
-        String emailPattern = "[a-zA-Z0-9._-]+@[a-z].+[a-z]+\\.+[a-z]+";        //Regex Expression
+        String value = emailInput.getText().toString().trim();
 
         if (value.isEmpty()) {
-            editText2.setError("Field cannot be empty");
+            emailInput.setError("Field cannot be empty");
             return false;
-        } else if (!value.matches(emailPattern)) {
-            editText2.setError("Invalid email address");
+        } else if (!Patterns.EMAIL_ADDRESS.matcher(value).matches()) {
+            emailInput.setError("Invalid email address");
             return false;
         } else {
-            editText2.setError(null);
+            emailInput.setError(null);
             return true;
         }
     }
 
     public boolean validateAge() {
-        String value = editText3.getText().toString();
+        String value = ageInput.getText().toString().trim();
 
         if (value.isEmpty()) {
-            editText3.setError("Field cannot be empty");
+            ageInput.setError("Field cannot be empty");
             return false;
-        } else {
-            editText3.setError(null);
-            return true;
         }
+        try {
+            int ageNum = Integer.parseInt(value);
+            if (ageNum < 16 || ageNum > 120) {
+                ageInput.setError("Enter a valid age");
+                return false;
+            }
+        } catch (NumberFormatException e) {
+            ageInput.setError("Enter a valid number");
+            return false;
+        }
+        ageInput.setError(null);
+        return true;
     }
 
     public boolean validatePhone() {
-        String value = editText4.getText().toString();
+        String value = phoneInput.getText().toString().trim();
 
         if (value.isEmpty()) {
-            editText4.setError("Field cannot be empty");
+            phoneInput.setError("Field cannot be empty");
             return false;
         } else {
-            editText4.setError(null);
+            phoneInput.setError(null);
             return true;
         }
     }
 
-
     public boolean validatePassword() {
-        String value = editText5.getText().toString();
-        String password = "^" +
-                //"(?=.*[0-9])"     +           //at least 1 digit
-                //"(?=.*[a-z])"     +           //at least 1 lower case letter
-                //"(?=.*[A-Z])"    +            //at least 1 upper case letter
-                "(?=.*[a-zA-Z])" +              //any letter
-                "(?=.*[@#$%^&+=])" +            //at least 1 special character
-                "(?=\\S+$)" +                   //no white spaces
-                ".{2,}" +                      //at least 2 characters
-                "$";
+        String value = passwordInput.getText().toString();
 
         if (value.isEmpty()) {
-            editText5.setError("Field cannot be empty");
+            passwordInput.setError("Field cannot be empty");
             return false;
-        } else if (!value.matches(password)) {
-            editText5.setError("Password must have at least 1 special character, 2 numbers and letters");
+        } else if (value.length() < 6) {
+            passwordInput.setError("Password must be at least 6 characters");
+            return false;
+        } else if (value.contains(" ")) {
+            passwordInput.setError("Password cannot contain spaces");
             return false;
         } else {
-            editText5.setError(null);
+            passwordInput.setError(null);
             return true;
         }
     }

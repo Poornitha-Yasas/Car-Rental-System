@@ -1,136 +1,185 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:orientation="vertical"
-    android:background="@color/black"
     android:layout_height="match_parent"
+    android:background="@drawable/bg_hero_screen"
+    android:fillViewport="true"
     tools:context=".UpdateVehicleDetails">
 
-    <ScrollView
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="20dp"
+        android:paddingVertical="22dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center"
-            android:orientation="vertical">
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingBottom="18dp">
 
+            <ImageButton
+                android:id="@+id/backBtn"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:background="@drawable/bg_back_btn"
+                android:contentDescription="Back"
+                android:padding="10dp"
+                android:scaleType="centerInside"
+                app:srcCompat="@drawable/ic_arrow_back" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0.14"
+                    android:text="ADMIN FLEET"
+                    android:textColor="@color/yellow"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Update Vehicle"
+                    android:textColor="@color/text_primary"
+                    android:textSize="24sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/card_background"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="18dp">
 
             <ImageView
                 android:id="@+id/uimageView3"
-                android:layout_width="150dp"
-                android:layout_height="150dp"
-                android:layout_marginTop="20dp"
-                android:layout_marginBottom="20dp"
-                app:srcCompat="@drawable/car" />
+                android:layout_width="match_parent"
+                android:layout_height="145dp"
+                android:background="@drawable/image_frame_bg"
+                android:contentDescription="Vehicle photo"
+                android:padding="14dp"
+                android:scaleType="centerInside"
+                app:srcCompat="@drawable/ic_car_placeholder" />
 
             <EditText
                 android:id="@+id/unumber"
                 android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:layout_margin="10dp"
+                android:layout_height="52dp"
+                android:layout_marginTop="16dp"
                 android:background="@drawable/btn_background"
-                android:ems="10"
                 android:hint="Vehicle No"
-                android:inputType="textPersonName"
-                android:paddingLeft="10dp"
-                android:textColor="#000000"
-                android:textSize="16sp" />
+                android:inputType="textCapCharacters"
+                android:paddingHorizontal="16dp"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_hint"
+                android:textSize="15sp" />
 
             <EditText
                 android:id="@+id/umodel"
                 android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:layout_margin="10dp"
+                android:layout_height="52dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/btn_background"
-                android:ems="10"
                 android:hint="Vehicle Model"
                 android:inputType="textPersonName"
-                android:paddingLeft="10dp"
-                android:textColor="#000000"
-                android:textSize="16sp" />
+                android:paddingHorizontal="16dp"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_hint"
+                android:textSize="15sp" />
 
             <EditText
                 android:id="@+id/uprice"
                 android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:layout_margin="10dp"
+                android:layout_height="52dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/btn_background"
-                android:ems="10"
-                android:hint="Vehicle Price"
+                android:hint="Price per Day"
                 android:inputType="number"
-                android:paddingLeft="10dp"
-                android:textColor="#000000"
-                android:textSize="16sp" />
+                android:paddingHorizontal="16dp"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_hint"
+                android:textSize="15sp" />
 
             <EditText
                 android:id="@+id/ubrand"
                 android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:layout_margin="10dp"
+                android:layout_height="52dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/btn_background"
-                android:ems="10"
                 android:hint="Vehicle Brand"
                 android:inputType="textPersonName"
-                android:paddingLeft="10dp"
-                android:textColor="#000000"
-                android:textSize="16sp" />
+                android:paddingHorizontal="16dp"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_hint"
+                android:textSize="15sp" />
 
             <EditText
                 android:id="@+id/upassenger"
                 android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:layout_margin="10dp"
+                android:layout_height="52dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/btn_background"
-                android:ems="10"
-                android:hint="Passenger"
-                android:inputType="textPersonName"
-                android:paddingLeft="10dp"
-                android:textColor="#000000"
-                android:textSize="16sp" />
+                android:hint="Passengers"
+                android:inputType="number"
+                android:paddingHorizontal="16dp"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_hint"
+                android:textSize="15sp" />
 
             <EditText
                 android:id="@+id/ucategory"
                 android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:layout_margin="10dp"
+                android:layout_height="52dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/btn_background"
-                android:ems="10"
                 android:hint="Category"
                 android:inputType="textPersonName"
-                android:paddingLeft="10dp"
-                android:textColor="#000000"
-                android:textSize="16sp" />
+                android:paddingHorizontal="16dp"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_hint"
+                android:textSize="15sp" />
 
             <EditText
                 android:id="@+id/udriver"
                 android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:layout_margin="10dp"
+                android:layout_height="52dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/btn_background"
-                android:ems="10"
-                android:hint="Driver"
+                android:hint="Assigned Driver"
                 android:inputType="textPersonName"
-                android:paddingLeft="10dp"
-                android:textColor="#000000"
-                android:textSize="16sp" />
-
+                android:paddingHorizontal="16dp"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_hint"
+                android:textSize="15sp" />
 
             <Button
                 android:id="@+id/updatebtn"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_margin="10dp"
-                android:text="Update Product"
-                android:textColor="#FFFFFF"
+                android:layout_height="56dp"
+                android:layout_marginTop="20dp"
+                android:text="Update Vehicle"
+                android:textAllCaps="false"
+                android:textColor="@color/bg_dark"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 app:backgroundTint="@color/yellow"
-                app:cornerRadius="20dp" />
-        </LinearLayout>
-    </ScrollView>
+                app:cornerRadius="14dp" />
 
-</LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

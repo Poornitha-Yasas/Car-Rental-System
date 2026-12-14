@@ -1,0 +1,56 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="180dp"
+    android:height="59dp"
+    android:viewportWidth="220"
+    android:viewportHeight="72">
+    <!-- Subtle gold ambient arc -->
+    <path
+        android:fillColor="#1AFFCA28"
+        android:pathData="M24,42 C58,14 150,12 198,38 C164,26 70,28 24,42 Z" />
+    <!-- Primary aerodynamic luxury coupe roofline -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M18,46 C38,44 58,39 76,28 C94,17 118,13 142,16 C160,18 174,27 188,34 C196,38 202,40 206,42"
+        android:strokeColor="#FFCA28"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3.5" />
+    <!-- Secondary sleek shoulder/beltline highlight -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M42,46 C76,40 122,36 172,41 C184,42 194,44 202,46"
+        android:strokeColor="#FFE082"
+        android:strokeLineCap="round"
+        android:strokeWidth="2" />
+    <!-- Crisp inner cabin window line -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M79,31 C96,21 118,18 139,20 C151,21 160,26 167,31"
+        android:strokeColor="#80FFCA28"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.5" />
+    <!-- Front LED headlight accent -->
+    <path
+        android:fillColor="#FFE082"
+        android:pathData="M189,40 L203,42.5 L199,45.5 L186,43 Z" />
+    <!-- Subtle wheel arches -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,53 A11,11 0 0,1 76,53"
+        android:strokeColor="#FFCA28"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.4" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M150,53 A11,11 0 0,1 172,53"
+        android:strokeColor="#FFCA28"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.4" />
+    <!-- Horizon base line -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M28,57 L192,57"
+        android:strokeColor="#33FFCA28"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.2" />
+</vector>

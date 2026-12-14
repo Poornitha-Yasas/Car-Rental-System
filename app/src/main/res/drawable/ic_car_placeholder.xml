@@ -1,0 +1,64 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="180dp"
+    android:height="110dp"
+    android:viewportWidth="180"
+    android:viewportHeight="110">
+    <!-- Subtle floor glow -->
+    <path
+        android:fillColor="#1AFFCA28"
+        android:pathData="M20,86 C20,81 51,78 90,78 C129,78 160,81 160,86 C160,91 129,94 90,94 C51,94 20,91 20,86 Z" />
+    <!-- Car body silhouette -->
+    <path
+        android:fillColor="#262634"
+        android:pathData="M18,74 L18,62 C18,57 22,53 28,51 L48,47 L68,32 C76,26 88,24 102,24 L118,25 C129,26 138,32 146,43 L158,47 C164,49 167,54 167,60 L167,72 C167,75 164,77 160,77 L148,77 C148,68 141,61 132,61 C123,61 116,68 116,77 L64,77 C64,68 57,61 48,61 C39,61 32,68 32,77 L23,77 C20,77 18,76 18,74 Z"
+        android:strokeColor="#FFCA28"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.2" />
+    <!-- Cabin glass -->
+    <path
+        android:fillColor="#14141D"
+        android:pathData="M56,47 L72,35 C78,31 87,29 99,29 L115,30 C123,31 130,36 136,44 L138,47 Z"
+        android:strokeColor="#66FFCA28"
+        android:strokeWidth="1.2" />
+    <!-- Window pillar -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M98,29 L95,47"
+        android:strokeColor="#4DFFCA28"
+        android:strokeWidth="1.4" />
+    <!-- Sleek side character crease -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M42,57 L142,54"
+        android:strokeColor="#80FFCA28"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.4" />
+    <!-- Headlight LED -->
+    <path
+        android:fillColor="#FFCA28"
+        android:pathData="M153,53 L165,55 L164,59 L152,58 Z" />
+    <!-- Taillight accent -->
+    <path
+        android:fillColor="#FF6B6B"
+        android:pathData="M18,56 L26,55 L26,59 L18,60 Z" />
+    <!-- Front wheel outer -->
+    <path
+        android:fillColor="#12121A"
+        android:pathData="M132,64 A13,13 0 1,0 132,90 A13,13 0 1,0 132,64 Z"
+        android:strokeColor="#FFCA28"
+        android:strokeWidth="2.2" />
+    <!-- Front wheel hub -->
+    <path
+        android:fillColor="#FFCA28"
+        android:pathData="M132,73 A4,4 0 1,0 132,81 A4,4 0 1,0 132,73 Z" />
+    <!-- Rear wheel outer -->
+    <path
+        android:fillColor="#12121A"
+        android:pathData="M48,64 A13,13 0 1,0 48,90 A13,13 0 1,0 48,64 Z"
+        android:strokeColor="#FFCA28"
+        android:strokeWidth="2.2" />
+    <!-- Rear wheel hub -->
+    <path
+        android:fillColor="#FFCA28"
+        android:pathData="M48,73 A4,4 0 1,0 48,81 A4,4 0 1,0 48,73 Z" />
+</vector>

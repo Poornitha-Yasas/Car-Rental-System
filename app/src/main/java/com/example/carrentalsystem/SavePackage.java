@@ -1,8 +1,8 @@
 package com.example.carrentalsystem;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
-import android.annotation.SuppressLint;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -12,10 +12,10 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.example.carrentalsystem.Models.PackageDetails;
-import com.example.carrentalsystem.Models.VehiclesDetails;
+import com.google.android.gms.tasks.OnFailureListener;
+import com.google.android.gms.tasks.OnSuccessListener;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
-import com.squareup.picasso.Picasso;
 
 public class SavePackage extends AppCompatActivity {
 
@@ -30,11 +30,11 @@ public class SavePackage extends AppCompatActivity {
     DatabaseReference ref;
     ImageView imageView;
 
-    @SuppressLint("MissingInflatedId")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_save_package);
+        UiHelper.bindBackButton(this);
 
         textView1 = findViewById(R.id.number);
         textView2 = findViewById(R.id.model);
@@ -48,50 +48,68 @@ public class SavePackage extends AppCompatActivity {
 
         ref = FirebaseDatabase.getInstance().getReference("Packages");
 
-        String number =getIntent().getStringExtra("number");
-        String model =getIntent().getStringExtra("model");
-        String brand =getIntent().getStringExtra("brand");
-        String image =getIntent().getStringExtra("image");
+        final String number = getIntent().getStringExtra("number");
+        final String model = getIntent().getStringExtra("model");
+        final String brand = getIntent().getStringExtra("brand");
+        final String image = getIntent().getStringExtra("image");
 
-        textView1.setText(number);
-        textView2.setText(model);
-        textView3.setText(brand);
-        Picasso.get().load(image).into(imageView);
+        textView1.setText(number != null ? number : "");
+        textView2.setText(model != null ? model : "");
+        textView3.setText(brand != null ? brand : "");
+        ImageLoader.load(image, imageView);
 
         button.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                String name = editText1.getText().toString().trim();
+                String destination = editText2.getText().toString().trim();
+                String days = editText3.getText().toString().trim();
+                String price = editText4.getText().toString().trim();
 
-                String name = editText1.getText().toString();
-                String destination = editText2.getText().toString();
-                String days = editText3.getText().toString();
-                String price = editText4.getText().toString();
-
-                if(name.isEmpty()){
+                if (name.isEmpty()) {
                     editText1.setError("Package name is required");
-                }else if(destination.isEmpty()){
+                } else if (destination.isEmpty()) {
                     editText2.setError("Destination name is required");
-                }else if(days.isEmpty()){
-                    editText3.setError("Number of days is required");
-                }else if(price.isEmpty()){
-                    editText4.setError("Package price is required");
-                }else {
-                    // Getting image upload ID.
+                } else if (!UiHelper.isPositiveNumber(days)) {
+                    editText3.setError("Enter a valid number of days");
+                } else if (!UiHelper.isPositiveNumber(price)) {
+                    editText4.setError("Enter a valid package price");
+                } else {
                     String key = ref.push().getKey();
+                    if (key == null) {
+                        Toast.makeText(getApplicationContext(), "Failed to create package ID", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    PackageDetails packageDetails = new PackageDetails(
+                            key,
+                            image != null ? image : "",
+                            number != null ? number : "",
+                            model != null ? model : "",
+                            brand != null ? brand : "",
+                            name,
+                            destination,
+                            days,
+                            price
+                    );
 
-                    System.out.println();
-
-                    @SuppressWarnings("VisibleForTests")
-                    PackageDetails packageDetails = new PackageDetails(key,image,number,model,brand,name,destination,days,price);
-
-                    // Adding image upload id s child element into databaseReference.
-                    ref.child(key).setValue(packageDetails);
-
-                    // Showing toast message after done uploading.
-                    Toast.makeText(getApplicationContext(), "Data Uploaded Successfully ", Toast.LENGTH_LONG).show();
-
+                    button.setEnabled(false);
+                    ref.child(key).setValue(packageDetails)
+                            .addOnSuccessListener(new OnSuccessListener<Void>() {
+                                @Override
+                                public void onSuccess(Void unused) {
+                                    button.setEnabled(true);
+                                    Toast.makeText(getApplicationContext(), "Package saved successfully", Toast.LENGTH_LONG).show();
+                                    finish();
+                                }
+                            })
+                            .addOnFailureListener(new OnFailureListener() {
+                                @Override
+                                public void onFailure(@NonNull Exception e) {
+                                    button.setEnabled(true);
+                                    Toast.makeText(getApplicationContext(), "Failed to save package: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                                }
+                            });
                 }
-
             }
         });
     }

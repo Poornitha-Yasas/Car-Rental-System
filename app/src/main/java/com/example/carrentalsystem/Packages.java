@@ -1,13 +1,12 @@
 package com.example.carrentalsystem;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import android.annotation.SuppressLint;
-import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
-import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -21,82 +20,97 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.example.carrentalsystem.Models.PackageDetails;
-import com.example.carrentalsystem.Models.VehiclesDetails;
+import com.google.android.gms.tasks.OnFailureListener;
+import com.google.android.gms.tasks.OnSuccessListener;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
-import com.squareup.picasso.Picasso;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class Packages extends AppCompatActivity {
 
-    ListView listView;
-    List<PackageDetails> user;
-    DatabaseReference ref;
+    private ArrayList<PackageDetails> packages;
+    private PackageAdapter adapter;
+    private DatabaseReference ref;
+    private ValueEventListener listListener;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_packages);
+        UiHelper.bindBackButton(this);
 
-        listView = (ListView)findViewById(R.id.listview);
+        ListView listView = findViewById(R.id.listview);
+        View emptyView = findViewById(R.id.emptyView);
+        if (emptyView != null) {
+            listView.setEmptyView(emptyView);
+        }
 
-        user = new ArrayList<>();
-
+        packages = new ArrayList<>();
+        adapter = new PackageAdapter(Packages.this, R.layout.custom_package_details, packages);
+        listView.setAdapter(adapter);
         ref = FirebaseDatabase.getInstance().getReference("Packages");
 
-        ref.addValueEventListener(new ValueEventListener() {
+        listListener = new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
-                user.clear();
+                packages.clear();
 
-                for (DataSnapshot studentDatasnap : dataSnapshot.getChildren()) {
-
-                    PackageDetails packageDetails = studentDatasnap.getValue(PackageDetails.class);
-                    user.add(packageDetails);
+                for (DataSnapshot itemSnapshot : dataSnapshot.getChildren()) {
+                    PackageDetails details = itemSnapshot.getValue(PackageDetails.class);
+                    if (details != null) {
+                        if (details.getId() == null) {
+                            details.setId(itemSnapshot.getKey());
+                        }
+                        packages.add(details);
+                    }
                 }
 
-                MyAdapter adapter = new MyAdapter(Packages.this, R.layout.custom_package_details, (ArrayList<PackageDetails>) user);
-                listView.setAdapter(adapter);
-
+                adapter.notifyDataSetChanged();
             }
 
             @Override
             public void onCancelled(@NonNull DatabaseError databaseError) {
-
+                Toast.makeText(Packages.this, "Failed to load packages: " + databaseError.getMessage(), Toast.LENGTH_LONG).show();
             }
-        });
+        };
+        ref.addValueEventListener(listListener);
     }
 
-    static class ViewHolder {
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (ref != null && listListener != null) {
+            ref.removeEventListener(listListener);
+        }
+    }
 
-        TextView COL1;
-        TextView COL2;
-        TextView COL3;
-        TextView COL4;
-        Button button1;
-        Button button2;
+    private static class ViewHolder {
+        TextView nameText;
+        TextView destinationText;
+        TextView daysText;
+        TextView priceText;
+        Button editButton;
+        Button deleteButton;
         ImageView imageView;
     }
 
-    class MyAdapter extends ArrayAdapter<PackageDetails> {
-        LayoutInflater inflater;
-        Context myContext;
-        List<PackageDetails> user;
+    private class PackageAdapter extends ArrayAdapter<PackageDetails> {
+        private final LayoutInflater inflater;
+        private final Context appContext;
+        private final List<PackageDetails> items;
 
-
-        public MyAdapter(Context context, int resource, ArrayList<PackageDetails> objects) {
+        PackageAdapter(Context context, int resource, ArrayList<PackageDetails> objects) {
             super(context, resource, objects);
-            myContext = context;
-            user = objects;
+            appContext = context;
+            items = objects;
             inflater = LayoutInflater.from(context);
-            int y;
-            String barcode;
         }
 
         @SuppressLint("SetTextI18n")
@@ -105,135 +119,145 @@ public class Packages extends AppCompatActivity {
             final ViewHolder holder;
             if (view == null) {
                 holder = new ViewHolder();
-                view = inflater.inflate(R.layout.custom_package_details, null);
+                view = inflater.inflate(R.layout.custom_package_details, parent, false);
 
-                holder.COL1 = (TextView) view.findViewById(R.id.name);
-                holder.COL2 = (TextView) view.findViewById(R.id.destination);
-                holder.COL3 = (TextView) view.findViewById(R.id.days);
-                holder.COL4 = (TextView) view.findViewById(R.id.price);
-                holder.button1 = (Button) view.findViewById(R.id.edit);
-                holder.button2 = (Button) view.findViewById(R.id.delete);
-                holder.imageView = (ImageView) view.findViewById(R.id.imageView2);
-
+                holder.nameText = view.findViewById(R.id.name);
+                holder.destinationText = view.findViewById(R.id.destination);
+                holder.daysText = view.findViewById(R.id.days);
+                holder.priceText = view.findViewById(R.id.price);
+                holder.editButton = view.findViewById(R.id.edit);
+                holder.deleteButton = view.findViewById(R.id.delete);
+                holder.imageView = view.findViewById(R.id.imageView2);
 
                 view.setTag(holder);
             } else {
-
                 holder = (ViewHolder) view.getTag();
             }
 
-            holder.COL1.setText("Package name:- "+user.get(position).getName());
-            holder.COL2.setText("Package destination:- "+user.get(position).getDestination());
-            holder.COL3.setText("Package days:- "+user.get(position).getDays());
-            holder.COL4.setText("Package price:- "+user.get(position).getPrice());
-            Picasso.get().load(user.get(position).getImage()).into(holder.imageView);
-            System.out.println(holder);
+            final PackageDetails item = items.get(position);
+            holder.nameText.setText(UiHelper.safe(item.getName(), "Rental Package"));
+            holder.destinationText.setText("Destination: " + UiHelper.safe(item.getDestination(), "-"));
+            holder.daysText.setText(UiHelper.safe(item.getDays(), "-") + " Days");
+            holder.priceText.setText(UiHelper.formatPrice(item.getPrice()));
+            ImageLoader.load(item.getImage(), holder.imageView);
 
-            holder.button2.setOnClickListener(new View.OnClickListener() {
+            holder.deleteButton.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    final AlertDialog alertDialog = new AlertDialog.Builder(getContext())
-                            .setTitle("Do you want to delete this item?")
-                            .setPositiveButton("Yes", new DialogInterface.OnClickListener() {
+                    new AlertDialog.Builder(getContext())
+                            .setTitle("Delete this package?")
+                            .setPositiveButton("Delete", new DialogInterface.OnClickListener() {
                                 @Override
                                 public void onClick(DialogInterface dialogInterface, int i) {
-
-                                    final String idd = user.get(position).getId();
-                                    FirebaseDatabase.getInstance().getReference("Packages").child(idd).removeValue();
-                                    //remove function not written
-                                    Toast.makeText(myContext, "Item deleted successfully", Toast.LENGTH_SHORT).show();
-
+                                    final String id = item.getId();
+                                    if (id == null || id.isEmpty()) {
+                                        Toast.makeText(appContext, "Missing package ID", Toast.LENGTH_SHORT).show();
+                                        return;
+                                    }
+                                    FirebaseDatabase.getInstance().getReference("Packages").child(id).removeValue()
+                                            .addOnSuccessListener(new OnSuccessListener<Void>() {
+                                                @Override
+                                                public void onSuccess(Void unused) {
+                                                    Toast.makeText(appContext, "Package deleted", Toast.LENGTH_SHORT).show();
+                                                }
+                                            })
+                                            .addOnFailureListener(new OnFailureListener() {
+                                                @Override
+                                                public void onFailure(@NonNull Exception e) {
+                                                    Toast.makeText(appContext, "Delete failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                                                }
+                                            });
                                 }
                             })
-
-                            .setNegativeButton("No", new DialogInterface.OnClickListener() {
-                                @Override
-                                public void onClick(DialogInterface dialogInterface, int i) {
-                                    dialogInterface.cancel();
-                                }
-                            })
+                            .setNegativeButton("Cancel", null)
                             .show();
                 }
             });
 
-            holder.button1.setOnClickListener(new View.OnClickListener() {
+            holder.editButton.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    AlertDialog.Builder dialogBuilder = new AlertDialog.Builder(getContext());
-                    View view1 = inflater.inflate(R.layout.custom_update_package_details, null);
-                    dialogBuilder.setView(view1);
+                    final String id = item.getId();
+                    if (id == null || id.isEmpty()) {
+                        Toast.makeText(appContext, "Missing package ID", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
 
-                    @SuppressLint({"MissingInflatedId", "LocalSuppress"})
-                    final EditText editText1 = (EditText) view1.findViewById(R.id.name);
-                    final EditText editText2 = (EditText) view1.findViewById(R.id.destination);
-                    final EditText editText3 = (EditText) view1.findViewById(R.id.days);
-                    final EditText editText4 = (EditText) view1.findViewById(R.id.price);
-                    final Button buttonupdate = (Button) view1.findViewById(R.id.update);
+                    AlertDialog.Builder dialogBuilder = new AlertDialog.Builder(getContext());
+                    View dialogView = inflater.inflate(R.layout.custom_update_package_details, null);
+                    dialogBuilder.setView(dialogView);
+
+                    final EditText nameInput = dialogView.findViewById(R.id.name);
+                    final EditText destinationInput = dialogView.findViewById(R.id.destination);
+                    final EditText daysInput = dialogView.findViewById(R.id.days);
+                    final EditText priceInput = dialogView.findViewById(R.id.price);
+                    final Button updateButton = dialogView.findViewById(R.id.update);
 
                     final AlertDialog alertDialog = dialogBuilder.create();
                     alertDialog.show();
 
-                    final String idd = user.get(position).getId();
-                    final DatabaseReference reference = FirebaseDatabase.getInstance().getReference("Packages").child(idd);
-                    reference.addValueEventListener(new ValueEventListener() {
+                    final DatabaseReference reference = FirebaseDatabase.getInstance().getReference("Packages").child(id);
+                    reference.addListenerForSingleValueEvent(new ValueEventListener() {
                         @Override
                         public void onDataChange(@NonNull DataSnapshot snapshot) {
-                            String name = (String) snapshot.child("name").getValue();
-                            String destination = (String) snapshot.child("destination").getValue();
-                            String days = (String) snapshot.child("days").getValue();
-                            String price = (String) snapshot.child("price").getValue();
-
-                            editText1.setText(name);
-                            editText2.setText(destination);
-                            editText3.setText(days);
-                            editText4.setText(price);
-
+                            if (isFinishing() || isDestroyed() || !alertDialog.isShowing()) {
+                                return;
+                            }
+                            nameInput.setText(snapshot.child("name").getValue(String.class));
+                            destinationInput.setText(snapshot.child("destination").getValue(String.class));
+                            daysInput.setText(snapshot.child("days").getValue(String.class));
+                            priceInput.setText(snapshot.child("price").getValue(String.class));
                         }
 
                         @Override
                         public void onCancelled(@NonNull DatabaseError error) {
-
+                            Toast.makeText(Packages.this, "Failed to load package: " + error.getMessage(), Toast.LENGTH_LONG).show();
                         }
                     });
 
-
-                    buttonupdate.setOnClickListener(new View.OnClickListener() {
+                    updateButton.setOnClickListener(new View.OnClickListener() {
                         @Override
                         public void onClick(View v) {
-                            String name = editText1.getText().toString();
-                            String destination = editText2.getText().toString();
-                            String days = editText3.getText().toString();
-                            String price = editText4.getText().toString();
+                            String name = nameInput.getText().toString().trim();
+                            String destination = destinationInput.getText().toString().trim();
+                            String days = daysInput.getText().toString().trim();
+                            String price = priceInput.getText().toString().trim();
 
-                            if(name.isEmpty()){
-                                editText1.setError("Package name is required");
-                            }else if(destination.isEmpty()){
-                                editText2.setError("Destination name is required");
-                            }else if(days.isEmpty()){
-                                editText2.setError("Number of days is required");
-                            }else if(price.isEmpty()){
-                                editText2.setError("Package price is required");
-                            }else {
-
-                                HashMap map = new HashMap();
-                                map.put("name", name);
-                                map.put("destination", destination);
-                                map.put("days", days);
-                                map.put("price", price);
-                                reference.updateChildren(map);
-
-                                Toast.makeText(Packages.this, "Updated successfully", Toast.LENGTH_SHORT).show();
-
-                                alertDialog.dismiss();
+                            if (name.isEmpty()) {
+                                nameInput.setError("Package name is required");
+                            } else if (destination.isEmpty()) {
+                                destinationInput.setError("Destination name is required");
+                            } else if (!UiHelper.isPositiveNumber(days)) {
+                                daysInput.setError("Enter a valid number of days");
+                            } else if (!UiHelper.isPositiveNumber(price)) {
+                                priceInput.setError("Enter a valid package price");
+                            } else {
+                                Map<String, Object> updates = new HashMap<>();
+                                updates.put("name", name);
+                                updates.put("destination", destination);
+                                updates.put("days", days);
+                                updates.put("price", price);
+                                reference.updateChildren(updates)
+                                        .addOnSuccessListener(new OnSuccessListener<Void>() {
+                                            @Override
+                                            public void onSuccess(Void unused) {
+                                                Toast.makeText(Packages.this, "Updated successfully", Toast.LENGTH_SHORT).show();
+                                                alertDialog.dismiss();
+                                            }
+                                        })
+                                        .addOnFailureListener(new OnFailureListener() {
+                                            @Override
+                                            public void onFailure(@NonNull Exception e) {
+                                                Toast.makeText(Packages.this, "Update failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                                            }
+                                        });
                             }
                         }
                     });
                 }
             });
 
-
             return view;
-
         }
     }
 }

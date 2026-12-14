@@ -5,24 +5,36 @@ import androidx.appcompat.app.AppCompatActivity;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 
 public class MainActivity extends AppCompatActivity {
 
-    private final int SPLASH_DISPLAY_LENGTH = 3000;
+    private static final int SPLASH_DISPLAY_LENGTH = 2000;
+    private Handler handler;
+    private Runnable launchRunnable;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        new Handler().postDelayed(new Runnable(){
+        handler = new Handler(Looper.getMainLooper());
+        launchRunnable = new Runnable() {
             @Override
             public void run() {
-                /* Create an Intent that will start the Menu-Activity. */
                 Intent mainIntent = new Intent(MainActivity.this, ChooseActor.class);
                 MainActivity.this.startActivity(mainIntent);
                 MainActivity.this.finish();
             }
-        }, SPLASH_DISPLAY_LENGTH);
+        };
+        handler.postDelayed(launchRunnable, SPLASH_DISPLAY_LENGTH);
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (handler != null && launchRunnable != null) {
+            handler.removeCallbacks(launchRunnable);
+        }
     }
 }

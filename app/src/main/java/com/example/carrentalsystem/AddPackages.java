@@ -4,9 +4,7 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import android.annotation.SuppressLint;
-import android.app.AlertDialog;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -25,76 +23,86 @@ import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
-import com.squareup.picasso.Picasso;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class AddPackages extends AppCompatActivity {
 
-    Button button;
-    ListView listView;
-    List<VehiclesDetails> user;
-    DatabaseReference ref;
+    private ArrayList<VehiclesDetails> vehicles;
+    private VehiclePickerAdapter adapter;
+    private DatabaseReference ref;
+    private ValueEventListener listListener;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_add_packages);
+        UiHelper.bindBackButton(this);
 
-        listView = (ListView)findViewById(R.id.listview);
+        ListView listView = findViewById(R.id.listview);
+        View emptyView = findViewById(R.id.emptyView);
+        if (emptyView != null) {
+            listView.setEmptyView(emptyView);
+        }
 
-        user = new ArrayList<>();
-
+        vehicles = new ArrayList<>();
+        adapter = new VehiclePickerAdapter(AddPackages.this, R.layout.custom_add_package, vehicles);
+        listView.setAdapter(adapter);
         ref = FirebaseDatabase.getInstance().getReference("Vehicles");
 
-        ref.addValueEventListener(new ValueEventListener() {
+        listListener = new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
-                user.clear();
+                vehicles.clear();
 
-                for (DataSnapshot studentDatasnap : dataSnapshot.getChildren()) {
-
-                    VehiclesDetails vehiclesDetails = studentDatasnap.getValue(VehiclesDetails.class);
-                    user.add(vehiclesDetails);
+                for (DataSnapshot itemSnapshot : dataSnapshot.getChildren()) {
+                    VehiclesDetails details = itemSnapshot.getValue(VehiclesDetails.class);
+                    if (details != null) {
+                        if (details.getId() == null) {
+                            details.setId(itemSnapshot.getKey());
+                        }
+                        vehicles.add(details);
+                    }
                 }
 
-                MyAdapter adapter = new MyAdapter(AddPackages.this, R.layout.custom_add_package, (ArrayList<VehiclesDetails>) user);
-                listView.setAdapter(adapter);
-
+                adapter.notifyDataSetChanged();
             }
 
             @Override
             public void onCancelled(@NonNull DatabaseError databaseError) {
-
+                Toast.makeText(AddPackages.this, "Failed to load vehicles: " + databaseError.getMessage(), Toast.LENGTH_LONG).show();
             }
-        });
+        };
+        ref.addValueEventListener(listListener);
     }
 
-    static class ViewHolder {
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (ref != null && listListener != null) {
+            ref.removeEventListener(listListener);
+        }
+    }
 
-        TextView COL1;
-        TextView COL2;
-        TextView COL3;
-        TextView COL4;
-        TextView COL5;
+    private static class ViewHolder {
+        TextView priceText;
+        TextView seatsText;
+        TextView modelText;
+        TextView brandText;
+        TextView vehicleNoText;
         ImageView imageView;
-        Button button1;
+        Button createButton;
     }
 
-    class MyAdapter extends ArrayAdapter<VehiclesDetails> {
-        LayoutInflater inflater;
-        Context myContext;
-        List<VehiclesDetails> user;
+    private class VehiclePickerAdapter extends ArrayAdapter<VehiclesDetails> {
+        private final LayoutInflater inflater;
+        private final List<VehiclesDetails> items;
 
-
-        public MyAdapter(Context context, int resource, ArrayList<VehiclesDetails> objects) {
+        VehiclePickerAdapter(Context context, int resource, ArrayList<VehiclesDetails> objects) {
             super(context, resource, objects);
-            myContext = context;
-            user = objects;
+            items = objects;
             inflater = LayoutInflater.from(context);
-            int y;
-            String barcode;
         }
 
         @SuppressLint("SetTextI18n")
@@ -103,47 +111,43 @@ public class AddPackages extends AppCompatActivity {
             final ViewHolder holder;
             if (view == null) {
                 holder = new ViewHolder();
-                view = inflater.inflate(R.layout.custom_add_package, null);
+                view = inflater.inflate(R.layout.custom_add_package, parent, false);
 
-                holder.COL1 = (TextView) view.findViewById(R.id.price);
-                holder.COL2 = (TextView) view.findViewById(R.id.passenger);
-                holder.COL3 = (TextView) view.findViewById(R.id.model);
-                holder.COL4 = (TextView) view.findViewById(R.id.brand);
-                holder.COL5 = (TextView) view.findViewById(R.id.vehicleno);
-                holder.imageView = (ImageView) view.findViewById(R.id.imageView2);
-                holder.button1 = (Button) view.findViewById(R.id.add);
-
+                holder.priceText = view.findViewById(R.id.price);
+                holder.seatsText = view.findViewById(R.id.passenger);
+                holder.modelText = view.findViewById(R.id.model);
+                holder.brandText = view.findViewById(R.id.brand);
+                holder.vehicleNoText = view.findViewById(R.id.vehicleno);
+                holder.imageView = view.findViewById(R.id.imageView2);
+                holder.createButton = view.findViewById(R.id.add);
 
                 view.setTag(holder);
             } else {
-
                 holder = (ViewHolder) view.getTag();
             }
 
-            holder.COL1.setText("Price:- "+user.get(position).getPrice());
-            holder.COL2.setText("Passenger:- "+user.get(position).getPassenger());
-            holder.COL3.setText("Model:- "+user.get(position).getModel());
-            holder.COL4.setText("Brand:- "+user.get(position).getBrand());
-            holder.COL5.setText("Vehicle No:- "+user.get(position).getVehicleNo());
-            Picasso.get().load(user.get(position).getImage()).into(holder.imageView);
-            System.out.println(holder);
+            final VehiclesDetails item = items.get(position);
+            holder.priceText.setText(UiHelper.formatPrice(item.getPrice()) + " / day");
+            holder.seatsText.setText(UiHelper.safe(item.getPassenger(), "-") + " Seats");
+            holder.modelText.setText(UiHelper.safe(item.getModel(), "Vehicle"));
+            holder.brandText.setText(UiHelper.safe(item.getBrand(), "Fleet"));
+            holder.vehicleNoText.setText(UiHelper.safe(item.getVehicleNo(), "-"));
+            ImageLoader.load(item.getImage(), holder.imageView);
 
-            holder.button1.setOnClickListener(new View.OnClickListener() {
+            holder.createButton.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-
-                    Intent i = new Intent(AddPackages.this,SavePackage.class);
-                    i.putExtra("id",user.get(position).getId());
-                    i.putExtra("number",user.get(position).getVehicleNo());
-                    i.putExtra("model",user.get(position).getModel());
-                    i.putExtra("brand",user.get(position).getBrand());
-                    i.putExtra("image",user.get(position).getImage());
-                    startActivity(i);
+                    Intent intent = new Intent(AddPackages.this, SavePackage.class);
+                    intent.putExtra("id", item.getId());
+                    intent.putExtra("number", item.getVehicleNo());
+                    intent.putExtra("model", item.getModel());
+                    intent.putExtra("brand", item.getBrand());
+                    intent.putExtra("image", item.getImage());
+                    startActivity(intent);
                 }
             });
 
             return view;
-
         }
     }
 }

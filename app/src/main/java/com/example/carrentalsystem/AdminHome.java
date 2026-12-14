@@ -2,7 +2,6 @@ package com.example.carrentalsystem;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
@@ -16,8 +15,8 @@ public class AdminHome extends AppCompatActivity {
     Button button4;
     Button button5;
     Button button6;
+    Button button7;
 
-    @SuppressLint("MissingInflatedId")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -29,53 +28,68 @@ public class AdminHome extends AppCompatActivity {
         button4 = findViewById(R.id.addpackages);
         button5 = findViewById(R.id.drivers);
         button6 = findViewById(R.id.adddrivers);
+        button7 = findViewById(R.id.bookings);
 
         button1.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Intent intent = new Intent(AdminHome.this, Vehicles.class);
-                startActivity(intent);
+                startActivity(new Intent(AdminHome.this, Vehicles.class));
             }
         });
 
         button2.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Intent intent = new Intent(AdminHome.this, AddVehicles.class);
-                startActivity(intent);
+                startActivity(new Intent(AdminHome.this, AddVehicles.class));
             }
         });
 
         button3.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Intent intent = new Intent(AdminHome.this, Packages.class);
-                startActivity(intent);
+                startActivity(new Intent(AdminHome.this, Packages.class));
             }
         });
 
         button4.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Intent intent = new Intent(AdminHome.this, AddPackages.class);
-                startActivity(intent);
+                startActivity(new Intent(AdminHome.this, AddPackages.class));
             }
         });
 
         button5.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Intent intent = new Intent(AdminHome.this, Drivers.class);
-                startActivity(intent);
+                startActivity(new Intent(AdminHome.this, Drivers.class));
             }
         });
 
         button6.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Intent intent = new Intent(AdminHome.this, AddDrivers.class);
-                startActivity(intent);
+                startActivity(new Intent(AdminHome.this, AddDrivers.class));
             }
         });
+
+        button7.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(AdminHome.this, RequestedBookings.class));
+            }
+        });
+
+        Button signOutBtn = findViewById(R.id.adminSignOut);
+        if (signOutBtn != null) {
+            signOutBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    Intent intent = new Intent(AdminHome.this, ChooseActor.class);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    startActivity(intent);
+                    finish();
+                }
+            });
+        }
     }
 }

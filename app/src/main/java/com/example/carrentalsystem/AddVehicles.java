@@ -1,15 +1,15 @@
 package com.example.carrentalsystem;
 
+import androidx.activity.result.ActivityResultCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
-import android.annotation.SuppressLint;
 import android.content.ContentResolver;
-import android.content.Intent;
 import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
-import android.provider.MediaStore;
 import android.view.View;
 import android.webkit.MimeTypeMap;
 import android.widget.Button;
@@ -25,7 +25,6 @@ import com.google.android.gms.tasks.Task;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.storage.FirebaseStorage;
-import com.google.firebase.storage.OnProgressListener;
 import com.google.firebase.storage.StorageReference;
 import com.google.firebase.storage.UploadTask;
 
@@ -45,14 +44,15 @@ public class AddVehicles extends AppCompatActivity {
     DatabaseReference ref;
     String Storage_Path = "All_Image_Uploads/";
     Uri FilePathUri;
+    Bitmap selectedBitmap;
     StorageReference storageReference;
-    int Image_Request_Code = 7;
+    ActivityResultLauncher<String> pickImageLauncher;
 
-    @SuppressLint("MissingInflatedId")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_add_vehicles);
+        UiHelper.bindBackButton(this);
 
         imageView = findViewById(R.id.imageView);
         editText1 = findViewById(R.id.number);
@@ -67,163 +67,147 @@ public class AddVehicles extends AppCompatActivity {
         ref = FirebaseDatabase.getInstance().getReference("Vehicles");
         storageReference = FirebaseStorage.getInstance().getReference();
 
+        pickImageLauncher = registerForActivityResult(
+                new ActivityResultContracts.GetContent(),
+                new ActivityResultCallback<Uri>() {
+                    @Override
+                    public void onActivityResult(Uri uri) {
+                        if (uri == null) {
+                            return;
+                        }
+                        FilePathUri = uri;
+                        try {
+                            Bitmap bitmap = ImageLoader.decodeSampledBitmapFromUri(AddVehicles.this, uri, 800);
+                            if (bitmap != null) {
+                                selectedBitmap = bitmap;
+                                imageView.setPadding(0, 0, 0, 0);
+                                imageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                                imageView.setImageBitmap(bitmap);
+                            }
+                        } catch (IOException e) {
+                            Toast.makeText(AddVehicles.this, "Could not read selected image", Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                });
+
         imageView.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                // Creating intent.
-                Intent intent = new Intent();
-
-                // Setting intent type as image to select image from phone storage.
-                intent.setType("image/*");
-                intent.setAction(Intent.ACTION_GET_CONTENT);
-                startActivityForResult(Intent.createChooser(intent, "Please Select Image"), Image_Request_Code);
-
-
+                pickImageLauncher.launch("image/*");
             }
         });
-
 
         button.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-
                 UploadImageFileToFirebaseStorage();
-
             }
         });
     }
 
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-
-        super.onActivityResult(requestCode, resultCode, data);
-
-        if (requestCode == Image_Request_Code && resultCode == RESULT_OK && data != null && data.getData() != null) {
-
-            FilePathUri = data.getData();
-
-            try {
-
-                // Getting selected image into Bitmap.
-                Bitmap bitmap = MediaStore.Images.Media.getBitmap(getContentResolver(), FilePathUri);
-
-                // Setting up bitmap selected image into ImageView.
-                imageView.setImageBitmap(bitmap);
-
-
-            }
-            catch (IOException e) {
-
-                e.printStackTrace();
-            }
-        }
-    }
-
-    // Creating Method to get the selected image file Extension from File Path URI.
     public String GetFileExtension(Uri uri) {
-
         ContentResolver contentResolver = getContentResolver();
-
         MimeTypeMap mimeTypeMap = MimeTypeMap.getSingleton();
-
-        // Returning the file Extension.
-        return mimeTypeMap.getExtensionFromMimeType(contentResolver.getType(uri)) ;
-
+        String ext = mimeTypeMap.getExtensionFromMimeType(contentResolver.getType(uri));
+        return (ext == null || ext.isEmpty()) ? "jpg" : ext;
     }
 
-    // Creating UploadImageFileToFirebaseStorage method to upload image on storage.
     public void UploadImageFileToFirebaseStorage() {
+        final String number = editText1.getText().toString().trim();
+        final String model = editText2.getText().toString().trim();
+        final String price = editText3.getText().toString().trim();
+        final String brand = editText4.getText().toString().trim();
+        final String passenger = editText5.getText().toString().trim();
+        final String category = editText6.getText().toString().trim();
+        final String driver = editText7.getText().toString().trim();
 
-        // Checking whether FilePathUri Is empty or not.
-        if (FilePathUri != null) {
+        if (number.isEmpty()) {
+            editText1.setError("Vehicle number is required");
+            return;
+        } else if (model.isEmpty()) {
+            editText2.setError("Vehicle model is required");
+            return;
+        } else if (!UiHelper.isPositiveNumber(price)) {
+            editText3.setError("Enter a valid positive price");
+            return;
+        } else if (brand.isEmpty()) {
+            editText4.setError("Vehicle Brand is required");
+            return;
+        } else if (!UiHelper.isPositiveNumber(passenger)) {
+            editText5.setError("Enter a valid passenger count");
+            return;
+        } else if (category.isEmpty()) {
+            editText6.setError("Vehicle Category is required");
+            return;
+        } else if (driver.isEmpty()) {
+            editText7.setError("Vehicle Driver is required");
+            return;
+        }
 
-            // Creating second StorageReference.
-            StorageReference storageReference2nd = storageReference.child(Storage_Path + System.currentTimeMillis() + "." + GetFileExtension(FilePathUri));
+        button.setEnabled(false);
 
-            // Adding addOnSuccessListener to second StorageReference.
-            storageReference2nd.putFile(FilePathUri)
-                    .addOnSuccessListener(new OnSuccessListener<UploadTask.TaskSnapshot>() {
-                        @Override
-                        public void onSuccess(UploadTask.TaskSnapshot taskSnapshot) {
+        if (FilePathUri == null) {
+            saveVehicleRecord("", number, model, price, brand, passenger, category, driver);
+            return;
+        }
 
-                            taskSnapshot.getStorage().getDownloadUrl().addOnCompleteListener(
-                                    new OnCompleteListener<Uri>() {
+        StorageReference storageReference2nd = storageReference.child(
+                Storage_Path + System.currentTimeMillis() + "." + GetFileExtension(FilePathUri));
 
-                                        @Override
-                                        public void onComplete(@NonNull Task<Uri> task) {
-                                            String fileLink = task.getResult().toString();
-                                            //next work with URL
-
-                                            System.out.println(fileLink);
-
-                                            final String number = editText1.getText().toString();
-                                            final String model = editText2.getText().toString();
-                                            final String price = editText3.getText().toString();
-                                            final String brand = editText4.getText().toString();
-                                            final String passenger = editText5.getText().toString();
-                                            final String category = editText6.getText().toString();
-                                            final String driver = editText7.getText().toString();
-
-                                            if (number.isEmpty()) {
-                                                editText1.setError("Vehicle number is required");
-                                            }else if (model.isEmpty()) {
-                                                editText2.setError("Vehicle model is required");
-                                            }else if (price.isEmpty()) {
-                                                editText3.setError("Vehicle Price Number is required");
-                                            }else if (brand.isEmpty()) {
-                                                editText4.setError("Vehicle Brand is required");
-                                            }else if (passenger.isEmpty()) {
-                                                editText5.setError("Passenger is required");
-                                            }else if (category.isEmpty()) {
-                                                editText6.setError("Vehicle Category is required");
-                                            }else if (driver.isEmpty()) {
-                                                editText7.setError("Vehicle Driver is required");
-                                            }else {
-
-                                                // Getting image upload ID.
-                                                String key = ref.push().getKey();
-
-                                                System.out.println();
-
-                                                @SuppressWarnings("VisibleForTests")
-                                                VehiclesDetails vehicles = new VehiclesDetails(key, fileLink, number, model, price, brand, passenger, category, driver);
-
-                                                // Adding image upload id s child element into databaseReference.
-                                                ref.child(key).setValue(vehicles);
-
-                                                // Showing toast message after done uploading.
-                                                Toast.makeText(getApplicationContext(), "Data Uploaded Successfully ", Toast.LENGTH_LONG).show();
-
-                                            }
-
+        storageReference2nd.putFile(FilePathUri)
+                .addOnSuccessListener(new OnSuccessListener<UploadTask.TaskSnapshot>() {
+                    @Override
+                    public void onSuccess(UploadTask.TaskSnapshot taskSnapshot) {
+                        taskSnapshot.getStorage().getDownloadUrl().addOnCompleteListener(
+                                new OnCompleteListener<Uri>() {
+                                    @Override
+                                    public void onComplete(@NonNull Task<Uri> task) {
+                                        if (task.isSuccessful() && task.getResult() != null) {
+                                            saveVehicleRecord(task.getResult().toString(), number, model, price, brand, passenger, category, driver);
+                                        } else {
+                                            String fallback = ImageLoader.encodeBitmapToDataUri(selectedBitmap);
+                                            saveVehicleRecord(fallback, number, model, price, brand, passenger, category, driver);
                                         }
-                                    });
+                                    }
+                                });
+                    }
+                })
+                .addOnFailureListener(new OnFailureListener() {
+                    @Override
+                    public void onFailure(@NonNull Exception exception) {
+                        String fallback = ImageLoader.encodeBitmapToDataUri(selectedBitmap);
+                        saveVehicleRecord(fallback, number, model, price, brand, passenger, category, driver);
+                    }
+                });
+    }
 
-
-                        }
-                    })
-                    // If something goes wrong .
-                    .addOnFailureListener(new OnFailureListener() {
-                        @Override
-                        public void onFailure(@NonNull Exception exception) {
-
-                            // Showing exception erro message.
-                            Toast.makeText(AddVehicles.this, exception.getMessage(), Toast.LENGTH_LONG).show();
-                        }
-                    })
-
-                    // On progress change upload time.
-                    .addOnProgressListener(new OnProgressListener<UploadTask.TaskSnapshot>() {
-                        @Override
-                        public void onProgress(UploadTask.TaskSnapshot taskSnapshot) {
-
-                        }
-                    });
+    private void saveVehicleRecord(String fileLink, String number, String model, String price,
+                                   String brand, String passenger, String category, String driver) {
+        String key = ref.push().getKey();
+        if (key == null) {
+            button.setEnabled(true);
+            Toast.makeText(getApplicationContext(), "Failed to create vehicle ID", Toast.LENGTH_LONG).show();
+            return;
         }
-        else {
 
-            Toast.makeText(AddVehicles.this, "Failed", Toast.LENGTH_LONG).show();
-
-        }
+        VehiclesDetails vehicles = new VehiclesDetails(key, fileLink, number, model, price, brand, passenger, category, driver);
+        ref.child(key).setValue(vehicles)
+                .addOnSuccessListener(new OnSuccessListener<Void>() {
+                    @Override
+                    public void onSuccess(Void unused) {
+                        button.setEnabled(true);
+                        Toast.makeText(getApplicationContext(), "Vehicle saved successfully", Toast.LENGTH_LONG).show();
+                        if (!isFinishing()) {
+                            finish();
+                        }
+                    }
+                })
+                .addOnFailureListener(new OnFailureListener() {
+                    @Override
+                    public void onFailure(@NonNull Exception e) {
+                        button.setEnabled(true);
+                        Toast.makeText(AddVehicles.this, "Failed to save vehicle: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    }
+                });
     }
 }
