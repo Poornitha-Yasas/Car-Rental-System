@@ -90,6 +90,8 @@
 
 ---
 
-## Author
-- **Poornitha Yasas** ([@Poornitha-Yasas](https://github.com/Poornitha-Yasas))
+## License
+Copyright © 2026. All rights reserved.
+
+This project and its source code are proprietary. Unauthorized copying, modification, distribution, or commercial use of this software, via any medium, is strictly prohibited without prior written permission.
 

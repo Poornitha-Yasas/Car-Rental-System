@@ -41,8 +41,8 @@ public class ModelsTest {
         assertEquals("Nimal", driver.getName());
         assertEquals("B123456", driver.getLicen());
 
-        Users user = new Users("u1", "Poornitha", "user@example.com", "23", "0770000000", "");
-        assertEquals("Poornitha", user.getName());
+        Users user = new Users("u1", "Alex", "user@example.com", "23", "0770000000", "");
+        assertEquals("Alex", user.getName());
         assertEquals("", user.getPassword());
     }
 }
