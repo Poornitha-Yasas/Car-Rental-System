@@ -35,7 +35,8 @@
 ---
 
 ## Tech Stack
-- **Language:** Java 8 (built with JDK 17)
+- **Language/bytecode:** Java 8 (Android source and target compatibility remain Java 8)
+- **Build runtime:** JDK 25 (Gradle daemon; pinned in `gradle/gradle-daemon-jvm.properties`)
 - **UI:** AndroidX AppCompat, Material Components, custom SVG VectorDrawables, adaptive dark-gold launcher icon
 - **Backend:** Firebase Authentication, Firebase Realtime Database, Firebase Storage (optional)
 - **Image Loading:** Picasso 2.8 + `ImageLoader` Base64/placeholder helper
@@ -44,8 +45,8 @@
 ---
 
 ## Prerequisites
-- **JDK 17** (e.g. Microsoft OpenJDK 17 or Oracle JDK 17)
-- **Android SDK** (`platform-tools`, `platforms/android-32`, `build-tools/32.0.0`) — via Android Studio **or** standalone Android CLI (no Android Studio required)
+- **JDK 25** (the Gradle wrapper uses the pinned JDK 25 daemon runtime)
+- **Android SDK** (`platform-tools` and `platforms/android-32`; Gradle downloads the Android build tools required by AGP) — via Android Studio **or** standalone Android CLI (no Android Studio required)
 - **Firebase Project** with **Email/Password Authentication** and **Realtime Database** enabled
 
 ---
@@ -85,7 +86,7 @@
 
 ### Option 2: Android Studio
 1. Open this folder in Android Studio.
-2. Let Gradle sync with JDK 17.
+2. Let Gradle sync with JDK 25. The app continues to compile to Java 8 bytecode for Android compatibility.
 3. Select an emulator or connected device and click **Run**.
 
 ---
